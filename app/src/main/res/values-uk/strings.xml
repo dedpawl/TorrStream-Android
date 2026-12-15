@@ -287,4 +287,6 @@
     <string name="player_report_sent">Звіт надіслано — дякуємо</string>
     <string name="player_report_sent_no_audio">Звіт надіслано. Спробуйте Налаштування → Декодер звуку → FFmpeg</string>
     <string name="player_report_queued">Немає зв\'язку з сервером — звіт піде пізніше</string>
+    <string name="player_auto_texture_view">Автовибір SurfaceView / TextureView</string>
+    <string name="player_auto_texture_view_desc">Визначати максимальну роздільну здатність телевізора. Для відео з роздільною здатністю телевізора та вище (включно з кіноформатами) використовувати SurfaceView, для нижчої — TextureView. Під час зміни виводу плеєр перезапускається з того самого місця.</string>
 </resources>
