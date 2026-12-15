@@ -1185,8 +1185,9 @@ class InternalPlayerActivity : AppCompatActivity() {
             },
             {
                 playerTextureView = !playerTextureView
+                val previousMode = activeTextureView
                 if (!playerAutoTextureView) applyConfiguredSurfaceMode("manual TextureView setting")
-                if (player == null || playerAutoTextureView || activeTextureView == playerTextureView) showSxosxTweaksPanel()
+                if (player == null || playerAutoTextureView || previousMode == activeTextureView) showSxosxTweaksPanel()
             },
             {
                 playerAutoTextureView = !playerAutoTextureView
@@ -1847,6 +1848,7 @@ class InternalPlayerActivity : AppCompatActivity() {
     private fun refreshChapters(tracks: Tracks) {
         if (!playerChaptersEnabled) {
             playerChapters = emptyList()
+            chapterMarkersView.setMarkers(emptyList(), 0L, focusColor)
             updateChapterVisibility()
             return
         }
@@ -1887,7 +1889,10 @@ class InternalPlayerActivity : AppCompatActivity() {
     private fun updateChapterVisibility() {
         val visible = playerChaptersEnabled && playerChapters.isNotEmpty()
         btnChapters.visibility = if (visible) View.VISIBLE else View.GONE
-        if (!visible) chapterTitleView.visibility = View.GONE
+        if (!visible) {
+            chapterTitleView.visibility = View.GONE
+            chapterMarkersView.setMarkers(emptyList(), 0L, focusColor)
+        }
         if (!visible && btnChapters.hasFocus()) btnTracks.requestFocus()
     }
 
