@@ -62,6 +62,17 @@
     <string name="player_auto_skip_credits">⏭ Next episode in %1$d · OK to watch credits</string>
     <string name="player_seek_step">%1$d s</string>
     <string name="player_settings">Settings</string>
+    <string name="player_sxosx_tweaks">sxosx tweaks</string>
+    <string name="player_sxosx_tweaks_desc">Extra options for the built-in player</string>
+    <string name="player_show_chapters">Show chapters</string>
+    <string name="player_show_chapters_desc">Show chapter markers on the seek bar, the current chapter title and the chapter list</string>
+    <string name="player_texture_view">TextureView output</string>
+    <string name="player_texture_view_desc">Render video through a texture instead of SurfaceView. May help with device-specific video scaling or compositing issues</string>
+    <string name="player_ok_pause">OK pauses immediately</string>
+    <string name="player_ok_pause_desc">When controls are hidden, OK toggles playback. When a control or menu is visible, OK activates the focused item</string>
+    <string name="player_chapters">Chapters</string>
+    <string name="player_chapter_title">Chapter: %1$s</string>
+    <string name="player_chapter_number">Chapter %1$d</string>
     <string name="player_auto_skip">Auto-skip intro and credits</string>
     <string name="player_auto_skip_desc">Skip the intro and go to the next episode after a 5-second countdown</string>
     <string name="player_clock">Clock</string>

@@ -59,6 +59,17 @@
     <string name="player_auto_skip_intro">⏩ %1$d 秒后跳过片头 · 按 OK 观看</string>
     <string name="player_auto_skip_credits">⏭ %1$d 秒后播放下一集 · 按 OK 观看片尾</string>
     <string name="player_seek_step">%1$d 秒</string>
+    <string name="player_sxosx_tweaks">sxosx tweaks</string>
+    <string name="player_sxosx_tweaks_desc">内置播放器的额外选项</string>
+    <string name="player_show_chapters">显示章节</string>
+    <string name="player_show_chapters_desc">在进度条上显示章节标记、当前章节标题和章节列表</string>
+    <string name="player_texture_view">TextureView 输出</string>
+    <string name="player_texture_view_desc">通过 TextureView 纹理输出视频，而不是 SurfaceView。可能有助于解决某些设备特有的视频缩放或合成问题</string>
+    <string name="player_ok_pause">按一次 OK 立即暂停</string>
+    <string name="player_ok_pause_desc">控制面板隐藏时，OK 切换播放状态；控制项或菜单显示时，OK 激活当前焦点项</string>
+    <string name="player_chapters">章节</string>
+    <string name="player_chapter_title">章节：%1$s</string>
+    <string name="player_chapter_number">章节 %1$d</string>
     <string name="player_settings">设置</string>
     <string name="player_auto_skip">自动跳过片头和片尾</string>
     <string name="player_auto_skip_desc">倒计时 5 秒后跳过片头并播放下一集</string>

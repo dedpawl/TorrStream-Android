@@ -63,7 +63,9 @@ import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.TrackSelectionParameters
 import androidx.media3.common.Tracks
+import androidx.media3.common.Timeline
 import androidx.media3.common.VideoSize
+import androidx.media3.extractor.metadata.Chapter
 import androidx.media3.common.text.Cue
 import androidx.media3.common.util.StuckPlayerException
 import androidx.media3.common.util.UnstableApi
@@ -107,6 +109,9 @@ import my.torrstream.app.App
 import my.torrstream.app.R
 import my.torrstream.app.helpers.Prefs
 import my.torrstream.app.helpers.Prefs.playerAudioDecoder
+import my.torrstream.app.helpers.Prefs.playerChaptersEnabled
+import my.torrstream.app.helpers.Prefs.playerTextureView
+import my.torrstream.app.helpers.Prefs.playerOkPauses
 import my.torrstream.app.helpers.Prefs.playerAudioMode
 import my.torrstream.app.helpers.Prefs.playerBufferMb
 import my.torrstream.app.helpers.Prefs.playerDecoderMode
@@ -334,6 +339,8 @@ class InternalPlayerActivity : AppCompatActivity() {
     private var player: Player? = null
 
     private lateinit var playerView: PlayerView
+    private lateinit var surfacePlayerView: PlayerView
+    private lateinit var texturePlayerView: PlayerView
     private lateinit var progressBar: ProgressBar
     private lateinit var titleView: TextView
     private lateinit var titleLogoView: ImageView
@@ -347,6 +354,11 @@ class InternalPlayerActivity : AppCompatActivity() {
     private lateinit var seekBar: SeekBar
     private lateinit var positionText: TextView
     private lateinit var durationText: TextView
+    private lateinit var chapterTitleView: TextView
+    private lateinit var chapterMarkersView: ChapterMarkersView
+    private var playerChapters: List<PlayerChapter> = emptyList()
+
+    private data class PlayerChapter(val startMs: Long, val title: String)
 
     private lateinit var btnPrevEpisode: ImageButton
     private lateinit var btnRewind: ImageButton
@@ -354,6 +366,7 @@ class InternalPlayerActivity : AppCompatActivity() {
     private lateinit var btnForward: ImageButton
     private lateinit var btnNextEpisode: ImageButton
     private lateinit var btnEpisodes: ImageButton
+    private lateinit var btnChapters: ImageButton
     private lateinit var btnTracks: ImageButton
     private lateinit var btnResize: ImageButton
     private lateinit var btnSettings: ImageButton
@@ -659,12 +672,20 @@ class InternalPlayerActivity : AppCompatActivity() {
     }
 
     private fun bindViews() {
-        playerView = findViewById(R.id.playerView)
+        surfacePlayerView = findViewById(R.id.playerViewSurface)
+        texturePlayerView = findViewById(R.id.playerViewTexture)
+        playerView = if (playerTextureView) texturePlayerView else surfacePlayerView
+        surfacePlayerView.visibility = if (playerView === surfacePlayerView) View.VISIBLE else View.GONE
+        texturePlayerView.visibility = if (playerView === texturePlayerView) View.VISIBLE else View.GONE
         onlineSubsView = findViewById(R.id.onlineSubtitles)
         // Рамка видео зависит от размера экрана: поворот, мультиоконный режим. Из onLayout
-        // менять разметку нельзя — через post
-        playerView.addOnLayoutChangeListener { _, l, t, r, b, ol, ot, or, ob ->
-            if (r - l != or - ol || b - t != ob - ot) playerView.post { applyVideoScale() }
+        // менять разметку нельзя — через post. Масштабируется только активная поверхность.
+        listOf(surfacePlayerView, texturePlayerView).forEach { videoPlayerView ->
+            videoPlayerView.addOnLayoutChangeListener { view, l, t, r, b, ol, ot, or, ob ->
+                if (view === playerView && (r - l != or - ol || b - t != ob - ot)) {
+                    view.post { if (view === playerView) applyVideoScale() }
+                }
+            }
         }
         scaleToast = findViewById(R.id.scaleToast)
         progressBar = findViewById(R.id.playerProgress)
@@ -678,6 +699,8 @@ class InternalPlayerActivity : AppCompatActivity() {
         seekBar = findViewById(R.id.seekBar)
         positionText = findViewById(R.id.positionText)
         durationText = findViewById(R.id.durationText)
+        chapterTitleView = findViewById(R.id.chapterTitle)
+        chapterMarkersView = findViewById(R.id.chapterMarkers)
 
         btnPrevEpisode = findViewById(R.id.btnPrevEpisode)
         btnRewind = findViewById(R.id.btnRewind)
@@ -685,6 +708,7 @@ class InternalPlayerActivity : AppCompatActivity() {
         btnForward = findViewById(R.id.btnForward)
         btnNextEpisode = findViewById(R.id.btnNextEpisode)
         btnEpisodes = findViewById(R.id.btnEpisodes)
+        btnChapters = findViewById(R.id.btnChapters)
         btnTracks = findViewById(R.id.btnTracks)
         playerHint = findViewById(R.id.playerHint)
         exitAlert = findViewById(R.id.exitAlert)
@@ -721,6 +745,7 @@ class InternalPlayerActivity : AppCompatActivity() {
         btnForward.setOnClickListener { seekBy(SEEK_STEP_MS) }
         btnPlayPause.setOnClickListener { togglePlayPause() }
         btnEpisodes.setOnClickListener { showEpisodesDialog() }
+        btnChapters.setOnClickListener { showChaptersPanel() }
         btnTracks.setOnClickListener { showTracksMenu() }
         btnResize.setOnClickListener { cycleResizeMode() }
         btnSettings.setOnClickListener { showSettingsPanel() }
@@ -803,6 +828,7 @@ class InternalPlayerActivity : AppCompatActivity() {
         seekBar.thumbTintList = null
         seekBar.progressDrawable = HudStyle.seekTrack(this, focusColor)
         seekBar.thumb = HudStyle.seekThumb(this)
+        chapterMarkersView.setSeekBarPadding(seekBar.paddingLeft, seekBar.paddingRight)
         skipButton.setBackgroundKeepingPadding(HudStyle.skipButton(this, focusColor))
         sidePanelList.selector = HudStyle.listSelector(this, focusColor)
     }
@@ -1098,6 +1124,7 @@ class InternalPlayerActivity : AppCompatActivity() {
                 R.string.player_night_mode_desc,
             ),
             withDescription(getString(R.string.player_diagnostics), R.string.player_diagnostics_desc),
+            withDescription(getString(R.string.player_sxosx_tweaks), R.string.player_sxosx_tweaks_desc),
         )
         val actions = listOf<() -> Unit>(
             {
@@ -1119,6 +1146,7 @@ class InternalPlayerActivity : AppCompatActivity() {
             { showAudioDecoderPanel() },
             { showNightModePanel() },
             { showDiagnosticsPanel() },
+            { showSxosxTweaksPanel() },
         )
         showSidePanel(
             titleRes = R.string.player_settings,
@@ -1127,6 +1155,42 @@ class InternalPlayerActivity : AppCompatActivity() {
             actions = actions,
             opener = btnSettings,
             itemLayout = R.layout.item_side_panel_desc,
+        )
+    }
+
+    private fun showSxosxTweaksPanel() {
+        val chaptersState = getString(if (playerChaptersEnabled) R.string.player_on else R.string.player_off)
+        val textureState = getString(if (playerTextureView) R.string.player_on else R.string.player_off)
+        val okState = getString(if (playerOkPauses) R.string.player_on else R.string.player_off)
+        val labels = listOf(
+            withDescription("${getString(R.string.player_show_chapters)}: $chaptersState", R.string.player_show_chapters_desc),
+            withDescription("${getString(R.string.player_texture_view)}: $textureState", R.string.player_texture_view_desc),
+            withDescription("${getString(R.string.player_ok_pause)}: $okState", R.string.player_ok_pause_desc),
+        )
+        val actions = listOf<() -> Unit>(
+            {
+                playerChaptersEnabled = !playerChaptersEnabled
+                refreshChapters(player?.currentTracks ?: Tracks.EMPTY)
+                showSxosxTweaksPanel()
+            },
+            {
+                playerTextureView = !playerTextureView
+                applyPlayerSurfacePreference()
+                showSxosxTweaksPanel()
+            },
+            {
+                playerOkPauses = !playerOkPauses
+                showSxosxTweaksPanel()
+            },
+        )
+        showSidePanel(
+            titleRes = R.string.player_sxosx_tweaks,
+            labels = labels,
+            checkedIndex = -1,
+            actions = actions,
+            opener = btnSettings,
+            itemLayout = R.layout.item_side_panel_desc,
+            back = { showSettingsPanel() },
         )
     }
 
@@ -1713,7 +1777,7 @@ class InternalPlayerActivity : AppCompatActivity() {
 
     private fun controlButtons(): List<View> = listOf(
         btnPrevEpisode, btnRewind, btnPlayPause, btnForward, btnNextEpisode,
-        btnEpisodes, btnTracks, btnSettings, btnResize
+        btnEpisodes, btnChapters, btnTracks, btnSettings, btnResize
     )
 
     private var pendingSeekMs = 0L
@@ -1732,6 +1796,117 @@ class InternalPlayerActivity : AppCompatActivity() {
         scrubbing = false
         seekSettling = true
         if (controlsVisible) showControls()
+    }
+
+    private fun showChaptersPanel() {
+        if (!playerChaptersEnabled || playerChapters.isEmpty()) return
+        val chapters = playerChapters
+        val current = chapters.indexOfLast { it.startMs <= (player?.currentPosition ?: 0L) }
+        val labels = chapters.map { "${formatTime(it.startMs)}  ·  ${it.title}" }
+        val actions = chapters.map { chapter ->
+            {
+                player?.seekTo(chapter.startMs)
+                showControls()
+            }
+        }
+        showSidePanel(
+            titleRes = R.string.player_chapters,
+            labels = labels,
+            checkedIndex = current,
+            actions = actions,
+            opener = btnChapters,
+            itemLayout = R.layout.item_side_panel_desc,
+        )
+    }
+
+    private fun currentWindowPeriodOffsetMs(): Long {
+        val p = player ?: return 0L
+        val timeline = p.currentTimeline
+        val index = p.currentMediaItemIndex
+        if (timeline.isEmpty || index == C.INDEX_UNSET) return 0L
+        return timeline.getWindow(index, Timeline.Window()).positionInFirstPeriodUs / 1000L
+    }
+
+    private fun refreshChapters(tracks: Tracks) {
+        if (!playerChaptersEnabled) {
+            playerChapters = emptyList()
+            updateChapterVisibility()
+            return
+        }
+        val periodOffsetMs = currentWindowPeriodOffsetMs()
+        val chapterTitles = sortedMapOf<Long, String>()
+        tracks.groups.forEach { group ->
+            for (trackIndex in 0 until group.length) {
+                val metadata = group.getTrackFormat(trackIndex).metadata ?: continue
+                metadata.getEntriesOfType(Chapter::class.java).forEach chapterLoop@ { chapter ->
+                    if (chapter.isHidden() || chapter.startTimeMs < 0L || chapter.startTimeMs == C.TIME_UNSET) return@chapterLoop
+                    val windowPositionMs = chapter.startTimeMs - periodOffsetMs
+                    if (windowPositionMs < 0L) return@chapterLoop
+                    val title = chapter.title?.value?.trim().orEmpty()
+                    val previous = chapterTitles[windowPositionMs]
+                    if (previous == null || (previous.isBlank() && title.isNotBlank())) {
+                        chapterTitles[windowPositionMs] = title
+                    }
+                }
+            }
+        }
+        playerChapters = chapterTitles.entries.mapIndexed { index, entry ->
+            PlayerChapter(
+                entry.key,
+                entry.value.ifBlank { getString(R.string.player_chapter_number, index + 1) },
+            )
+        }
+        updateChapterVisibility()
+        updateChapterMarkers(player?.duration ?: C.TIME_UNSET)
+        updateChapterTitle(player?.currentPosition ?: 0L)
+    }
+
+    private fun clearChapterData() {
+        playerChapters = emptyList()
+        updateChapterVisibility()
+        chapterMarkersView.setMarkers(emptyList(), 0L, focusColor)
+    }
+
+    private fun updateChapterVisibility() {
+        val visible = playerChaptersEnabled && playerChapters.isNotEmpty()
+        chapterMarkersView.visibility = if (visible) View.VISIBLE else View.GONE
+        btnChapters.visibility = if (visible) View.VISIBLE else View.GONE
+        if (!visible) chapterTitleView.visibility = View.GONE
+        if (!visible && btnChapters.hasFocus()) btnTracks.requestFocus()
+    }
+
+    private fun updateChapterMarkers(duration: Long) {
+        val validDuration = duration.takeIf { it > 0L && it != C.TIME_UNSET } ?: 0L
+        val positions = if (playerChaptersEnabled) playerChapters.map { it.startMs } else emptyList()
+        chapterMarkersView.setMarkers(positions, validDuration, focusColor)
+    }
+
+    private fun updateChapterTitle(positionMs: Long) {
+        if (!playerChaptersEnabled || playerChapters.isEmpty()) {
+            chapterTitleView.visibility = View.GONE
+            return
+        }
+        val chapter = playerChapters.lastOrNull { it.startMs <= positionMs }
+        if (chapter == null) {
+            chapterTitleView.visibility = View.GONE
+        } else {
+            chapterTitleView.text = getString(R.string.player_chapter_title, chapter.title)
+            chapterTitleView.visibility = View.VISIBLE
+        }
+    }
+
+    private fun applyPlayerSurfacePreference() {
+        val target = if (playerTextureView) texturePlayerView else surfacePlayerView
+        if (target === playerView) return
+        val activePlayer = player
+        playerView.player = null
+        playerView.visibility = View.GONE
+        playerView = target
+        playerView.visibility = View.VISIBLE
+        playerView.player = activePlayer
+        (playerView.videoSurfaceView?.parent as? ViewGroup)?.let { assSubtitles?.addTo(it) }
+        applyVideoScale()
+        applySubtitleSize()
     }
 
     private fun seekBy(deltaMs: Long) {
@@ -1990,9 +2165,17 @@ class InternalPlayerActivity : AppCompatActivity() {
                 }
 
                 KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> {
-                    // Let OK reach the skip button when it is the thing holding focus,
-                    // instead of merely summoning the control bar.
+                    // When the HUD is hidden, optional one-press mode treats OK as play/pause.
+                    // Visible menus and a focused skip button continue to own OK.
                     if (!controlsVisible && !skipButtonFocused) {
+                        if (playerOkPauses) {
+                            if (event.repeatCount == 0) {
+                                val p = player ?: return true
+                                if (p.playWhenReady) p.pause() else p.play()
+                                showControls()
+                            }
+                            return true
+                        }
                         showControls()
                         return true
                     }
@@ -2524,6 +2707,8 @@ class InternalPlayerActivity : AppCompatActivity() {
         }
         lastPosition = position
         if (!scrubbing) positionText.text = formatTime(position)
+        updateChapterTitle(position)
+        updateChapterMarkers(duration)
 
         updateClock()
         updateStatusLine(position, duration)
@@ -3848,12 +4033,14 @@ class InternalPlayerActivity : AppCompatActivity() {
             }
             skipRanges = emptyList()
             offeredSkipKeys.clear()
+            clearChapterData()
             hideSkipButton()
             onlineOnItem()
             loadServerAudioPref()
         }
 
         override fun onTracksChanged(tracks: Tracks) {
+            refreshChapters(tracks)
             updateEpisodeButtons()
             logTracks(tracks)
             restoreAudioChoice(tracks)
