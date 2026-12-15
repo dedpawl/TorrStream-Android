@@ -131,6 +131,16 @@ android {
             buildConfigField "boolean", "enableUpdate", "true"
             buildConfigField "String", "defaultAppUrl", "\"http://torrstream.online\""
         }
+        // Parallel-installable 2.0 build. The distinct application ID keeps it beside
+        // the regular TorrStream app; automatic updates are disabled so it cannot install the
+        // regular package over itself from the upstream release feed.
+        lite2 {
+            applicationIdSuffix ".v2"
+            versionCode 20000
+            versionName "2.0"
+            buildConfigField "boolean", "enableUpdate", "false"
+            buildConfigField "String", "defaultAppUrl", "\"http://torrstream.online\""
+        }
     }
 
     packagingOptions {
