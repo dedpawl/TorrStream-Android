@@ -54,6 +54,17 @@ android {
     }
 
     signingConfigs {
+        debug {
+            // Один и тот же ключ на каждой сборке, иначе Android не обновляет
+            // my.torrstream.app.v2 поверх уже стоящего. GitHub App не может
+            // писать Actions secrets, поэтому debug-ключ TorrStream 2.0 лежит
+            // в репозитории. Релизный ключ здесь не используется.
+            storeFile rootProject.file("signing/lite2-debug.keystore")
+            storePassword "android"
+            keyAlias "androiddebugkey"
+            keyPassword "android"
+            storeType "PKCS12"
+        }
         release {
             def keystoreProperties = new Properties()
             def keystorePropsFile = file("keystore/keystore_config")
@@ -138,8 +149,8 @@ android {
             applicationIdSuffix ".v2"
             // Каждое обновление этой сборки: versionName +0.01 (2.0 → 2.01 → 2.02),
             // versionCode +1, иначе система не ставит поверх.
-            versionCode 20001
-            versionName "2.01"
+            versionCode 20002
+            versionName "2.02"
             buildConfigField "boolean", "enableUpdate", "false"
             buildConfigField "String", "defaultAppUrl", "\"http://torrstream.online\""
         }
@@ -153,19 +164,6 @@ android {
         buildConfig true
     }
     namespace 'my.torrstream.app'
-}
-
-// Один debug-ключ на всех сборках CI. Иначе у каждого раннера свой keystore,
-// и Android отказывается обновлять TorrStream 2.0 поверх уже стоящего.
-// Файл приходит из секрета LITE2_DEBUG_KEYSTORE_BASE64: репозиторий публичный.
-// Локально переменной нет — остаётся обычный debug-ключ машины.
-def lite2DebugKeystore = System.getenv("LITE2_DEBUG_KEYSTORE")
-if (lite2DebugKeystore) {
-    android.signingConfigs.debug.storeFile = file(lite2DebugKeystore)
-    android.signingConfigs.debug.storePassword = "android"
-    android.signingConfigs.debug.keyAlias = "androiddebugkey"
-    android.signingConfigs.debug.keyPassword = "android"
-    android.signingConfigs.debug.storeType = "PKCS12"
 }
 
 dependencies {
