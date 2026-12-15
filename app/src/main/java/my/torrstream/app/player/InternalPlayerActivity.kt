@@ -1897,13 +1897,17 @@ class InternalPlayerActivity : AppCompatActivity() {
 
     private fun applyPlayerSurfacePreference() {
         val target = if (playerTextureView) texturePlayerView else surfacePlayerView
-        if (target === playerView) return
-        val activePlayer = player
-        playerView.player = null
-        playerView.visibility = View.GONE
+        val oldPlayerView = playerView
+        if (target === oldPlayerView) return
+        val activePlayer = player ?: return
+
+        // Let Media3 attach the new surface before detaching the old one. This avoids an
+        // unnecessary no-surface interval that can interrupt platform video decoders.
+        target.visibility = View.VISIBLE
+        PlayerView.switchTargetView(activePlayer, oldPlayerView, target)
         playerView = target
-        playerView.visibility = View.VISIBLE
-        playerView.player = activePlayer
+        oldPlayerView.visibility = View.GONE
+
         (playerView.videoSurfaceView?.parent as? ViewGroup)?.let { assSubtitles?.addTo(it) }
         applyVideoScale()
         applySubtitleSize()
