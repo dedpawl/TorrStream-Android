@@ -330,7 +330,11 @@ class SysView(override val mainActivity: MainActivity, override val viewResId: I
                 .put("title", mainActivity.getString(R.string.seasonal_themes_title))
                 .put("description", mainActivity.getString(R.string.seasonal_themes_description))
                 .put("enable", mainActivity.getString(R.string.seasonal_themes_enable))
-            "window.__sxSeasonalThemeStrings = $labels;\\n$source"
+            buildString {
+                append("window.__sxSeasonalThemeStrings = $labels;")
+                append('\n')
+                append(source)
+            }
         } catch (e: Exception) {
             Log.e(LOG_TAG, "seasonal-themes.js", e)
             null
