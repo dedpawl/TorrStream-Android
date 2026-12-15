@@ -59,6 +59,17 @@
     <string name="player_auto_skip_intro">⏩ Пропуск заставки через %1$d · ОК — смотреть</string>
     <string name="player_auto_skip_credits">⏭ Следующая серия через %1$d · ОК — смотреть титры</string>
     <string name="player_seek_step">%1$d сек</string>
+    <string name="player_sxosx_tweaks">sxosx tweaks</string>
+    <string name="player_sxosx_tweaks_desc">Дополнительные параметры встроенного плеера</string>
+    <string name="player_show_chapters">Показывать главы</string>
+    <string name="player_show_chapters_desc">Маркеры на шкале перемотки, название текущей главы и список глав</string>
+    <string name="player_texture_view">Вывод через TextureView</string>
+    <string name="player_texture_view_desc">Выводить видео через текстуру вместо SurfaceView. Может помочь с особенностями масштабирования и композитинга на отдельных устройствах</string>
+    <string name="player_ok_pause">Пауза по первому ОК</string>
+    <string name="player_ok_pause_desc">Когда панель скрыта, ОК переключает воспроизведение. Когда открыт элемент управления или меню, ОК выбирает его</string>
+    <string name="player_chapters">Главы</string>
+    <string name="player_chapter_title">Глава: %1$s</string>
+    <string name="player_chapter_number">Глава %1$d</string>
     <string name="player_settings">Настройки</string>
     <string name="player_auto_skip">Автопропуск заставки и титров</string>
     <string name="player_auto_skip_desc">Через 5 секунд пропускает вступление и включает следующую серию</string>
