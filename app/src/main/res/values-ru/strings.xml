@@ -79,6 +79,7 @@
     <string name="player_off">Выкл</string>
     <string name="player_buffer_mb">%1$d МБ</string>
     <string name="player_hud_buffer">Буфер</string>
+    <string name="player_hud_chapter">Глава</string>
     <string name="player_hud_left">До конца</string>
     <string name="player_hud_ends">Конец в</string>
     <string name="player_hud_speed">Скорость</string>

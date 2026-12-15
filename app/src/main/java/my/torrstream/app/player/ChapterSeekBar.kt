@@ -17,9 +17,9 @@ import androidx.appcompat.widget.AppCompatSeekBar
  * overlay is drawn in view coordinates. The same padding translation and thumb travel range
  * must be applied here or the ticks float above/left of the track and drift from the thumb.
  *
- * Only the chapter under the playhead uses the theme focus colour. The others are the same
- * colour as the seek track. The active tick is a little taller, with rounded caps, and the
- * extra length eases from the chapter being left to the one being entered.
+ * Only the chapter under the playhead uses the theme focus colour. The others stay the
+ * lighter marker grey, not the track colour. The active tick is a little taller, with
+ * rounded caps, and the extra length eases from the chapter being left to the one entered.
  */
 class ChapterSeekBar @JvmOverloads constructor(
     context: Context,
@@ -86,8 +86,8 @@ class ChapterSeekBar @JvmOverloads constructor(
                 .coerceIn(0, max)
             val x = left + trackWidth * quantized / max
             val half = idleHalf + (activeHalf - idleHalf) * emphasis
-            markerPaint.color = blend(HudStyle.SEEK_TRACK_COLOR, accentColor, emphasis)
-            markerPaint.alpha = 255
+            markerPaint.color = blend(HudStyle.SEEK_MARKER_COLOR, accentColor, emphasis)
+            markerPaint.alpha = (175 + 60 * emphasis).toInt()
             canvas.drawLine(x, centerY - half, x, centerY + half, markerPaint)
         }
 

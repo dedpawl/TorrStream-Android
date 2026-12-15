@@ -79,6 +79,7 @@
     <string name="player_off">关</string>
     <string name="player_buffer_mb">%1$d MB</string>
     <string name="player_hud_buffer">缓冲</string>
+    <string name="player_hud_chapter">章节</string>
     <string name="player_hud_left">剩余</string>
     <string name="player_hud_ends">结束于</string>
     <string name="player_hud_speed">速度</string>

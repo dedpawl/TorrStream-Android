@@ -181,23 +181,24 @@
         android:paddingEnd="@dimen/hud_side_pad"
         android:paddingBottom="@dimen/hud_bottom_pad">
 
-        <!-- Название текущей главы — над строкой буфера. -->
+        <!-- «ГЛАВА Название» — та же вёрстка, что у строки буфера под ней:
+             мелкая серая подпись и белое значение (см. hudLine). -->
         <TextView
             android:id="@+id/chapterTitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginStart="@dimen/hud_focus_ring"
-            android:layout_marginEnd="@dimen/hud_focus_ring"
             android:layout_marginBottom="4dp"
             android:ellipsize="end"
+            android:fontFeatureSettings="tnum"
             android:maxLines="1"
             android:shadowColor="#B3000000"
             android:shadowDy="1"
             android:shadowRadius="6"
-            android:textColor="#E0FFFFFF"
+            android:textColor="@android:color/white"
             android:textSize="@dimen/hud_buffer_text"
             android:visibility="gone"
-            tools:text="Chapter: Opening scene" />
+            tools:text="ГЛАВА  Название" />
 
         <!-- Строка буфера, как в веб-плеере: «БУФЕР 25 сек | ДО КОНЦА 46 мин | КОНЕЦ В 14:04»,
              у левого края над временем. Запас буфера окрашен по уровню (см. updateStatusLine). -->

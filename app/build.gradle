@@ -136,8 +136,10 @@ android {
         // regular package over itself from the upstream release feed.
         lite2 {
             applicationIdSuffix ".v2"
-            versionCode 20000
-            versionName "2.0"
+            // Каждое обновление этой сборки: versionName +0.01 (2.0 → 2.01 → 2.02),
+            // versionCode +1, иначе система не ставит поверх.
+            versionCode 20001
+            versionName "2.01"
             buildConfigField "boolean", "enableUpdate", "false"
             buildConfigField "String", "defaultAppUrl", "\"http://torrstream.online\""
         }
@@ -151,6 +153,19 @@ android {
         buildConfig true
     }
     namespace 'my.torrstream.app'
+}
+
+// Один debug-ключ на всех сборках CI. Иначе у каждого раннера свой keystore,
+// и Android отказывается обновлять TorrStream 2.0 поверх уже стоящего.
+// Файл приходит из секрета LITE2_DEBUG_KEYSTORE_BASE64: репозиторий публичный.
+// Локально переменной нет — остаётся обычный debug-ключ машины.
+def lite2DebugKeystore = System.getenv("LITE2_DEBUG_KEYSTORE")
+if (lite2DebugKeystore) {
+    android.signingConfigs.debug.storeFile = file(lite2DebugKeystore)
+    android.signingConfigs.debug.storePassword = "android"
+    android.signingConfigs.debug.keyAlias = "androiddebugkey"
+    android.signingConfigs.debug.keyPassword = "android"
+    android.signingConfigs.debug.storeType = "PKCS12"
 }
 
 dependencies {

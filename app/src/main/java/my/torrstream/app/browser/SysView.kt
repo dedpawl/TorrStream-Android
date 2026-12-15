@@ -22,6 +22,7 @@ import android.webkit.WebView.setWebContentsDebuggingEnabled
 import androidx.annotation.RequiresApi
 import androidx.webkit.WebResourceErrorCompat
 import androidx.webkit.WebViewClientCompat
+import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import my.torrstream.app.App
 import my.torrstream.app.BuildConfig
@@ -86,6 +87,9 @@ class SysView(override val mainActivity: MainActivity, override val viewResId: I
 
             override fun onPageFinished(view: WebView, url: String) {
                 super.onPageFinished(view, url)
+                // Запасной путь, если document-start недоступен. Повтор безвреден:
+                // скрипт сам выходит, если уже стоит.
+                seasonalThemesScript()?.let { view.evaluateJavascript(it, null) }
                 mainActivity.onBrowserPageFinished(view, url)
             }
 
@@ -267,7 +271,29 @@ class SysView(override val mainActivity: MainActivity, override val viewResId: I
             }
         
 
+        browser?.let { installSeasonalThemes(it) }
         mainActivity.onBrowserInitCompleted()
+    }
+
+    /** До скриптов страницы: иначе season-* успевает встать на первый кадр. */
+    private fun installSeasonalThemes(webView: WebView) {
+        val script = seasonalThemesScript() ?: return
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
+            WebViewCompat.addDocumentStartJavaScript(webView, script, setOf("*"))
+        }
+    }
+
+    private var seasonalScript: String? = null
+
+    private fun seasonalThemesScript(): String? {
+        seasonalScript?.let { return it }
+        return try {
+            mainActivity.assets.open("seasonal-themes.js").bufferedReader().use { it.readText() }
+                .also { seasonalScript = it }
+        } catch (e: Exception) {
+            Log.e(LOG_TAG, "seasonal-themes.js", e)
+            null
+        }
     }
 
     override fun setUserAgentString(ua: String?) {

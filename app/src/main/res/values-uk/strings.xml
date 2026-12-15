@@ -79,6 +79,7 @@
     <string name="player_off">Вимк</string>
     <string name="player_buffer_mb">%1$d МБ</string>
     <string name="player_hud_buffer">Буфер</string>
+    <string name="player_hud_chapter">Розділ</string>
     <string name="player_hud_left">До кінця</string>
     <string name="player_hud_ends">Кінець о</string>
     <string name="player_hud_speed">Швидкість</string>

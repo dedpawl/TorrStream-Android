@@ -83,6 +83,7 @@
     <string name="player_off">Off</string>
     <string name="player_buffer_mb">%1$d MB</string>
     <string name="player_hud_buffer">Buffer</string>
+    <string name="player_hud_chapter">Chapter</string>
     <string name="player_hud_left">Left</string>
     <string name="player_hud_ends">Ends at</string>
     <string name="player_hud_speed">Speed</string>

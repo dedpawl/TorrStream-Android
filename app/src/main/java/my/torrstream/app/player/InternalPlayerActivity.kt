@@ -358,6 +358,7 @@ class InternalPlayerActivity : AppCompatActivity() {
     private lateinit var positionText: TextView
     private lateinit var durationText: TextView
     private lateinit var chapterTitleView: TextView
+    private var shownChapterKey: String? = null
     private lateinit var chapterMarkersView: ChapterSeekBar
     private var activeTextureView = false
     private var surfaceRestartPending = false
@@ -1904,16 +1905,24 @@ class InternalPlayerActivity : AppCompatActivity() {
 
     private fun updateChapterTitle(positionMs: Long) {
         if (!playerChaptersEnabled || playerChapters.isEmpty()) {
+            shownChapterKey = null
             chapterTitleView.visibility = View.GONE
             return
         }
         val chapter = playerChapters.lastOrNull { it.startMs <= positionMs }
         if (chapter == null) {
+            shownChapterKey = null
             chapterTitleView.visibility = View.GONE
-        } else {
-            chapterTitleView.text = getString(R.string.player_chapter_title, chapter.title)
-            chapterTitleView.visibility = View.VISIBLE
+            return
         }
+        val key = "${chapter.startMs}:${chapter.title}"
+        if (key == shownChapterKey && chapterTitleView.visibility == View.VISIBLE) return
+        shownChapterKey = key
+        // Как строка «БУФЕР …»: мелкая серая подпись, дальше белое название.
+        chapterTitleView.text = hudLine(
+            listOf(HudStat(getString(R.string.player_hud_chapter), chapter.title)),
+        )
+        chapterTitleView.visibility = View.VISIBLE
     }
 
     private fun rememberDisplayResolution() {
