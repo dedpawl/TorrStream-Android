@@ -222,7 +222,7 @@
             <my.torrstream.app.player.ChapterSeekBar
                 android:id="@+id/seekBar"
                 android:layout_width="0dp"
-                android:layout_height="40dp"
+                android:layout_height="wrap_content"
                 android:layout_marginStart="@dimen/hud_seek_margin"
                 android:layout_marginEnd="@dimen/hud_seek_margin"
                 android:layout_weight="1"
