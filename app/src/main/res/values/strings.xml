@@ -89,6 +89,9 @@
     <string name="player_hud_speed">Speed</string>
     <string name="player_hud_peers">Peers</string>
     <string name="player_hud_seeds">Seeds</string>
+    <string name="player_hud_extension">Extension</string>
+    <string name="player_hud_hdr" translatable="false">HDR</string>
+    <string name="player_hud_sdr" translatable="false">SDR</string>
     <string name="player_unit_sec">%1$d s</string>
     <string name="player_unit_min">%1$d min</string>
     <string name="player_unit_hour">%1$d h</string>

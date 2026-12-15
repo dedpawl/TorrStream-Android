@@ -67,39 +67,16 @@
 
         <!-- Логотип TMDB вместо текста названия (как .player-title-logo веб-плеера). Скрыт,
              пока картинки нет: тогда название показывает playerTitle -->
-        <LinearLayout
-            android:layout_width="match_parent"
+        <ImageView
+            android:id="@+id/playerTitleLogo"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <ImageView
-                android:id="@+id/playerTitleLogo"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:adjustViewBounds="true"
-                android:contentDescription="@null"
-                android:maxWidth="@dimen/hud_logo_max_width"
-                android:maxHeight="@dimen/hud_logo_max_height"
-                android:scaleType="fitStart"
-                android:visibility="gone" />
-
-            <TextView
-                android:id="@+id/playerHdrBadge"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="10dp"
-                android:background="@drawable/player_hdr_badge_bg"
-                android:paddingStart="7dp"
-                android:paddingTop="3dp"
-                android:paddingEnd="7dp"
-                android:paddingBottom="3dp"
-                android:text="HDR"
-                android:textColor="#FFFFD27A"
-                android:textSize="11sp"
-                android:textStyle="bold"
-                android:visibility="gone" />
-        </LinearLayout>
+            android:adjustViewBounds="true"
+            android:contentDescription="@null"
+            android:maxWidth="@dimen/hud_logo_max_width"
+            android:maxHeight="@dimen/hud_logo_max_height"
+            android:scaleType="fitStart"
+            android:visibility="gone" />
 
         <TextView
             android:id="@+id/playerTitle"
@@ -146,6 +123,51 @@
             tools:ignore="HardcodedText"
             tools:text="TORRSERVER 1.2 GB  |  СКОРОСТЬ 24.6 Mb/s  |  ПИРЫ 12 / 48  |  СИДЫ 7"
             tools:visibility="visible" />
+
+        <!-- Под статистикой раздачи, тем же набором пар: расширение файла и размер кадра.
+             Плашка SDR/HDR — сразу за текстом, не у названия. -->
+        <LinearLayout
+            android:id="@+id/playerVideoInfoRow"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:visibility="gone"
+            tools:visibility="visible">
+
+            <TextView
+                android:id="@+id/playerVideoInfo"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:fontFeatureSettings="tnum"
+                android:maxLines="1"
+                android:shadowColor="#B3000000"
+                android:shadowDy="1"
+                android:shadowRadius="6"
+                android:textColor="@android:color/white"
+                android:textSize="@dimen/hud_stats_text"
+                tools:ignore="HardcodedText"
+                tools:text="РАСШИРЕНИЕ MKV  |  1920x1080" />
+
+            <TextView
+                android:id="@+id/playerHdrBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:background="@drawable/player_hdr_badge_bg"
+                android:paddingStart="7dp"
+                android:paddingTop="3dp"
+                android:paddingEnd="7dp"
+                android:paddingBottom="3dp"
+                android:text="@string/player_hud_hdr"
+                android:textColor="#FFFFD27A"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                android:visibility="gone"
+                tools:visibility="visible" />
+        </LinearLayout>
     </LinearLayout>
 
     <!-- Часы в правом углу шапки. Объявлены после неё, чтобы затемнение шапки не ложилось

@@ -149,8 +149,8 @@ android {
             applicationIdSuffix ".v2"
             // Каждое обновление этой сборки: versionName +0.01 (2.0 → 2.01 → 2.02),
             // versionCode +1, иначе система не ставит поверх.
-            versionCode 20002
-            versionName "2.02"
+            versionCode 20003
+            versionName "2.03"
             buildConfigField "boolean", "enableUpdate", "false"
             buildConfigField "String", "defaultAppUrl", "\"http://torrstream.online\""
         }

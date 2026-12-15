@@ -85,6 +85,7 @@
     <string name="player_hud_speed">速度</string>
     <string name="player_hud_peers">节点</string>
     <string name="player_hud_seeds">做种</string>
+    <string name="player_hud_extension">扩展名</string>
     <string name="player_unit_sec">%1$d 秒</string>
     <string name="player_unit_min">%1$d 分</string>
     <string name="player_unit_hour">%1$d 小时</string>
