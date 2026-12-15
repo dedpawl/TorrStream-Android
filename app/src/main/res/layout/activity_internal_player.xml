@@ -200,22 +200,6 @@
             tools:ignore="HardcodedText"
             tools:text="БУФЕР 25 сек  |  ДО КОНЦА 46 мин 49 сек  |  КОНЕЦ В 14:04" />
 
-        <TextView
-            android:id="@+id/chapterTitle"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/hud_focus_ring"
-            android:layout_marginBottom="3dp"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:shadowColor="#B3000000"
-            android:shadowDy="1"
-            android:shadowRadius="6"
-            android:textColor="#E0FFFFFF"
-            android:textSize="@dimen/hud_buffer_text"
-            android:visibility="gone"
-            tools:text="Chapter: Opening scene" />
-
         <!-- Время, полоса перемотки, длительность — одна строка, как #time-display веб-плеера.
              Полоса и её фокус (кольцо цвета фокуса) — из кода, HudStyle. -->
         <LinearLayout
@@ -365,6 +349,23 @@
                     android:src="@drawable/ic_hud_zoom" />
             </LinearLayout>
         </LinearLayout>
+
+        <!-- Current chapter title stays at the bottom edge of the control panel. -->
+        <TextView
+            android:id="@+id/chapterTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/hud_focus_ring"
+            android:layout_marginTop="5dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:shadowColor="#B3000000"
+            android:shadowDy="1"
+            android:shadowRadius="6"
+            android:textColor="#E0FFFFFF"
+            android:textSize="@dimen/hud_buffer_text"
+            android:visibility="gone"
+            tools:text="Chapter: Opening scene" />
     </LinearLayout>
 
     <!-- «← Назад для выхода» у нижнего края под кнопками, как #player-hint веб-плеера.
