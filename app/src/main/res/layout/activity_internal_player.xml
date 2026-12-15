@@ -149,7 +149,7 @@
                 android:textColor="@android:color/white"
                 android:textSize="@dimen/hud_stats_text"
                 tools:ignore="HardcodedText"
-                tools:text="РАСШИРЕНИЕ MKV  |  1920x1080" />
+                tools:text="РАЗРЕШЕНИЕ 1920x1080" />
 
             <TextView
                 android:id="@+id/playerHdrBadge"

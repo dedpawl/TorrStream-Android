@@ -357,10 +357,6 @@ class InternalPlayerActivity : AppCompatActivity() {
     private lateinit var videoInfoRow: View
     private lateinit var videoInfoView: TextView
     private var statsJob: Job? = null
-    /** Расширение текущего файла, как в имени у TorrServer или в ссылке. */
-    private var videoExtension: String? = null
-    private var extensionKey: String? = null
-    private var extensionFetched = false
     private var videoTrackFormat: Format? = null
     private lateinit var controlsPanel: View
     private lateinit var seekBar: SeekBar
@@ -2025,12 +2021,10 @@ class InternalPlayerActivity : AppCompatActivity() {
 
     /**
      * Строка под статистикой раздачи. Тот же [hudLine], что у
-     * «TORRSERVER | ПИРЫ | СИДЫ»: серая капс-подпись и белое значение через черту.
+     * «TORRSERVER | ПИРЫ | СИДЫ»: серая капс-подпись и белое значение.
      * Сразу за текстом — плашка SDR или HDR.
      */
     private fun updateVideoInfoLine() {
-        val stats = mutableListOf<HudStat>()
-        videoExtension?.let { stats += HudStat(getString(R.string.player_hud_extension), it) }
         val size = player?.videoSize
         val format = videoTrackFormat
         val (width, height) = when {
@@ -2038,7 +2032,11 @@ class InternalPlayerActivity : AppCompatActivity() {
             format != null && format.width > 0 && format.height > 0 -> format.width to format.height
             else -> 0 to 0
         }
-        if (width > 0 && height > 0) stats += HudStat("", "${width}x${height}")
+        val stats = if (width > 0 && height > 0) {
+            listOf(HudStat(getString(R.string.player_hud_resolution), "${width}x${height}"))
+        } else {
+            emptyList()
+        }
         val show = stats.isNotEmpty() || hdrBadgeView.visibility == View.VISIBLE
         if (!show) {
             videoInfoRow.visibility = View.GONE
@@ -2047,86 +2045,6 @@ class InternalPlayerActivity : AppCompatActivity() {
         videoInfoView.text = if (stats.isEmpty()) "" else hudLine(stats)
         videoInfoView.visibility = if (stats.isEmpty()) View.GONE else View.VISIBLE
         videoInfoRow.visibility = View.VISIBLE
-    }
-
-    private fun currentFileIndex(): Int? {
-        val uri = player?.currentMediaItem?.localConfiguration?.uri ?: intent.data ?: return null
-        uri.getQueryParameter("index")?.toIntOrNull()?.let { return it }
-        val segments = uri.pathSegments
-        val playAt = segments.indexOf("play")
-        return if (playAt >= 0) segments.getOrNull(playAt + 2)?.toIntOrNull() else null
-    }
-
-    /** Хвост имени после последней точки, как в файле, без переименования контейнера. */
-    private fun fileExtension(path: String): String? {
-        val name = path.substringAfterLast('/').substringAfterLast('\\').substringBefore('?')
-        val dot = name.lastIndexOf('.')
-        if (dot <= 0 || dot == name.length - 1) return null
-        val ext = name.substring(dot + 1)
-        if (ext.isEmpty() || ext.length > 8 || ext.any { !it.isLetterOrDigit() }) return null
-        return ext
-    }
-
-    private fun extensionFromUri(uri: Uri?): String? =
-        uri?.lastPathSegment?.let { fileExtension(it) }
-
-    private fun extensionFromFiles(files: JSONArray, index: Int?): String? {
-        var only: String? = null
-        var count = 0
-        for (i in 0 until files.length()) {
-            val file = files.optJSONObject(i) ?: continue
-            val ext = fileExtension(file.optString("path")) ?: continue
-            count++
-            if (index != null && file.optInt("id") == index) return ext
-            only = ext
-        }
-        return if (index == null && count == 1) only else null
-    }
-
-    /**
-     * Смена файла сбрасывает расширение на то, что видно в ссылке.
-     * Индекс читается здесь, на главном потоке: из опроса TorrServer его уже не спрашивают.
-     */
-    private fun notePlayingExtension(target: Pair<String, String>?) {
-        val index = currentFileIndex()
-        val key = if (target == null) "direct:$index" else "${target.second}:$index"
-        if (key == extensionKey) return
-        extensionKey = key
-        videoExtension = extensionFromUri(
-            player?.currentMediaItem?.localConfiguration?.uri ?: intent.data,
-        )
-        extensionFetched = videoExtension != null
-    }
-
-    /**
-     * Имя файла у TorrServer есть в POST /torrents, а в ссылке /stream его часто нет.
-     * Один запрос на файл. null — сервер не ответил, имеет смысл повторить;
-     * пустая пара с definitive — ответ разобран, расширения у этого файла нет.
-     */
-    private fun fetchTorrentExtension(base: String, hash: String, index: Int?): Pair<String?, Boolean> {
-        var connection: HttpURLConnection? = null
-        return try {
-            connection = (URL("$base/torrents").openConnection() as HttpURLConnection).apply {
-                requestMethod = "POST"
-                connectTimeout = 4_000
-                readTimeout = 4_000
-                doOutput = true
-                setRequestProperty("Content-Type", "application/json")
-                torrHeaders.forEach { (key, value) -> setRequestProperty(key, value) }
-            }
-            val request = JSONObject().put("action", "get").put("hash", hash).toString()
-            connection.outputStream.use { it.write(request.toByteArray()) }
-            if (connection.responseCode !in 200..299) return null to false
-            val root = JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
-            val torrent = root.optJSONObject("Torrent") ?: root
-            val files = torrent.optJSONArray("file_stats") ?: return null to true
-            extensionFromFiles(files, index) to true
-        } catch (e: Exception) {
-            Log.d(TAG, "TorrServer file extension unavailable: ${e.message}")
-            null to false
-        } finally {
-            connection?.disconnect()
-        }
     }
 
     private fun seekChapter(forward: Boolean): Boolean {
@@ -3660,24 +3578,13 @@ class InternalPlayerActivity : AppCompatActivity() {
                 if (target == null) {
                     // Не поток TorrServer (IPTV, прямая ссылка) — строке нечего показать
                     statsView.visibility = View.GONE
-                    notePlayingExtension(null)
                     updateVideoInfoLine()
                     break
                 }
-                notePlayingExtension(target)
-                val index = currentFileIndex()
-                val polled = withContext(Dispatchers.IO) { loadTorrStats(target.first, target.second, index) }
+                val polled = withContext(Dispatchers.IO) { loadTorrStats(target.first, target.second) }
                 if (polled != null) {
-                    statsView.text = hudLine(polled.first)
+                    statsView.text = hudLine(polled)
                     statsView.visibility = View.VISIBLE
-                    polled.second?.let { videoExtension = it }
-                }
-                if (videoExtension == null && !extensionFetched) {
-                    val looked = withContext(Dispatchers.IO) {
-                        fetchTorrentExtension(target.first, target.second, index)
-                    }
-                    looked.first?.let { videoExtension = it }
-                    if (looked.second) extensionFetched = true
                 }
                 updateVideoInfoLine()
                 delay(STATS_INTERVAL_MS)
@@ -3875,7 +3782,7 @@ class InternalPlayerActivity : AppCompatActivity() {
 
     // endregion
 
-    private fun loadTorrStats(base: String, hash: String, index: Int?): Pair<List<HudStat>, String?>? {
+    private fun loadTorrStats(base: String, hash: String): List<HudStat>? {
         var connection: HttpURLConnection? = null
         return try {
             connection = (URL("$base/cache").openConnection() as HttpURLConnection).apply {
@@ -3894,8 +3801,7 @@ class InternalPlayerActivity : AppCompatActivity() {
             val root = JSONObject(body)
             // Данные бывают и в Torrent, и прямо в корне — как разбирает веб
             val torrent = root.optJSONObject("Torrent") ?: root
-            val files = torrent.optJSONArray("file_stats") ?: root.optJSONArray("file_stats")
-            formatTorrStats(torrent) to files?.let { extensionFromFiles(it, index) }
+            formatTorrStats(torrent)
         } catch (e: Exception) {
             // Недоступная статистика не должна ничем мешать просмотру
             Log.d(TAG, "TorrServer stats unavailable: ${e.message}")
@@ -4300,9 +4206,6 @@ class InternalPlayerActivity : AppCompatActivity() {
             offeredSkipKeys.clear()
             clearChapterData()
             hideSkipButton()
-            videoExtension = extensionFromUri(mediaItem?.localConfiguration?.uri)
-            extensionKey = null
-            extensionFetched = videoExtension != null
             videoTrackFormat = null
             hdrBadgeView.visibility = View.GONE
             updateVideoInfoLine()
