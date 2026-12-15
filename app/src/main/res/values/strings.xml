@@ -1,5 +1,7 @@
 <resources>
     <string name="app_name" translatable="false">TorrStream</string>
+    <string name="search_authority" translatable="false">my.torrstream.app.atvsearch</string>
+    <string name="search_suggest_data" translatable="false">content://my.torrstream.app.atvsearch/video</string>
     <string name="provider_auth" translatable="false">my.torrstream.app</string>
     <string name="no_player_activity_found">No matching multimedia player found. Please, install player from Google Play Store or any other source. We recommend Just Player, Vimu Media Player, VLC.</string>
     <string name="no_torrent_activity_found">There is no application to open torrent links. Please, install TorrServe or any other App working with torrents.</string>
@@ -292,4 +294,6 @@
     <string name="player_report_sent">Report sent — thank you</string>
     <string name="player_report_sent_no_audio">Report sent. Try Settings → Audio decoder → FFmpeg</string>
     <string name="player_report_queued">No connection to the server — the report will be sent later</string>
+    <string name="player_auto_texture_view">Automatic TextureView</string>
+    <string name="player_auto_texture_view_desc">Detect the TV\'s maximum resolution. Use SurfaceView for videos at the TV\'s resolution (including cinema aspect ratios), and TextureView for lower-resolution videos. The player restarts at the same position when the output changes.</string>
 </resources>

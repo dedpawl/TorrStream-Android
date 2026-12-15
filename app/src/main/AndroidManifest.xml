@@ -203,7 +203,7 @@
              Отдаёт только публичную выдачу TMDB. -->
         <provider
             android:name=".search.SearchProvider"
-            android:authorities="my.torrstream.app.atvsearch"
+            android:authorities="${applicationId}.atvsearch"
             android:exported="true"
             tools:ignore="ExportedContentProvider" />
         <provider

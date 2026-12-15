@@ -7,8 +7,8 @@
     android:includeInGlobalSearch="true"
     android:queryAfterZeroResults="true"
     android:searchSettingsDescription="@string/global_search_settings"
-    android:searchSuggestAuthority="my.torrstream.app.atvsearch"
+    android:searchSuggestAuthority="@string/search_authority"
     android:searchSuggestIntentAction="GLOBALSEARCH"
-    android:searchSuggestIntentData="content://my.torrstream.app.atvsearch/video"
+    android:searchSuggestIntentData="@string/search_suggest_data"
     android:searchSuggestSelection=" ?"
     android:searchSuggestThreshold="2" />

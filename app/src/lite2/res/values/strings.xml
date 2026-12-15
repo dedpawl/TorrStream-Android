@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">TorrStream 2.0</string>
+    <string name="search_authority" translatable="false">my.torrstream.app.v2.atvsearch</string>
+    <string name="search_suggest_data" translatable="false">content://my.torrstream.app.v2.atvsearch/video</string>
+</resources>

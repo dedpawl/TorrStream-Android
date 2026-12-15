@@ -111,6 +111,9 @@ import my.torrstream.app.helpers.Prefs
 import my.torrstream.app.helpers.Prefs.playerAudioDecoder
 import my.torrstream.app.helpers.Prefs.playerChaptersEnabled
 import my.torrstream.app.helpers.Prefs.playerTextureView
+import my.torrstream.app.helpers.Prefs.playerAutoTextureView
+import my.torrstream.app.helpers.Prefs.playerDisplayWidth
+import my.torrstream.app.helpers.Prefs.playerDisplayHeight
 import my.torrstream.app.helpers.Prefs.playerOkPauses
 import my.torrstream.app.helpers.Prefs.playerAudioMode
 import my.torrstream.app.helpers.Prefs.playerBufferMb
@@ -355,7 +358,10 @@ class InternalPlayerActivity : AppCompatActivity() {
     private lateinit var positionText: TextView
     private lateinit var durationText: TextView
     private lateinit var chapterTitleView: TextView
-    private lateinit var chapterMarkersView: ChapterMarkersView
+    private lateinit var chapterMarkersView: ChapterSeekBar
+    private var activeTextureView = false
+    private var surfaceRestartPending = false
+    private lateinit var hdrBadgeView: TextView
     private var playerChapters: List<PlayerChapter> = emptyList()
 
     private data class PlayerChapter(val startMs: Long, val title: String)
@@ -624,6 +630,7 @@ class InternalPlayerActivity : AppCompatActivity() {
         HudScale.apply(findViewById(R.id.playerRoot))
         padControlsForCutout()
         setupControls()
+        rememberDisplayResolution()
 
         try {
             initPlayer()
@@ -674,7 +681,8 @@ class InternalPlayerActivity : AppCompatActivity() {
     private fun bindViews() {
         surfacePlayerView = findViewById(R.id.playerViewSurface)
         texturePlayerView = findViewById(R.id.playerViewTexture)
-        playerView = if (playerTextureView) texturePlayerView else surfacePlayerView
+        activeTextureView = if (playerAutoTextureView) false else playerTextureView
+        playerView = if (activeTextureView) texturePlayerView else surfacePlayerView
         surfacePlayerView.visibility = if (playerView === surfacePlayerView) View.VISIBLE else View.GONE
         texturePlayerView.visibility = if (playerView === texturePlayerView) View.VISIBLE else View.GONE
         onlineSubsView = findViewById(R.id.onlineSubtitles)
@@ -700,7 +708,8 @@ class InternalPlayerActivity : AppCompatActivity() {
         positionText = findViewById(R.id.positionText)
         durationText = findViewById(R.id.durationText)
         chapterTitleView = findViewById(R.id.chapterTitle)
-        chapterMarkersView = findViewById(R.id.chapterMarkers)
+        chapterMarkersView = findViewById(R.id.seekBar)
+        hdrBadgeView = findViewById(R.id.playerHdrBadge)
 
         btnPrevEpisode = findViewById(R.id.btnPrevEpisode)
         btnRewind = findViewById(R.id.btnRewind)
@@ -828,7 +837,6 @@ class InternalPlayerActivity : AppCompatActivity() {
         seekBar.thumbTintList = null
         seekBar.progressDrawable = HudStyle.seekTrack(this, focusColor)
         seekBar.thumb = HudStyle.seekThumb(this)
-        chapterMarkersView.setSeekBarPadding(seekBar.paddingLeft, seekBar.paddingRight)
         skipButton.setBackgroundKeepingPadding(HudStyle.skipButton(this, focusColor))
         sidePanelList.selector = HudStyle.listSelector(this, focusColor)
     }
@@ -1161,10 +1169,12 @@ class InternalPlayerActivity : AppCompatActivity() {
     private fun showSxosxTweaksPanel() {
         val chaptersState = getString(if (playerChaptersEnabled) R.string.player_on else R.string.player_off)
         val textureState = getString(if (playerTextureView) R.string.player_on else R.string.player_off)
+        val autoTextureState = getString(if (playerAutoTextureView) R.string.player_on else R.string.player_off)
         val okState = getString(if (playerOkPauses) R.string.player_on else R.string.player_off)
         val labels = listOf(
             withDescription("${getString(R.string.player_show_chapters)}: $chaptersState", R.string.player_show_chapters_desc),
             withDescription("${getString(R.string.player_texture_view)}: $textureState", R.string.player_texture_view_desc),
+            withDescription("${getString(R.string.player_auto_texture_view)}: $autoTextureState", R.string.player_auto_texture_view_desc),
             withDescription("${getString(R.string.player_ok_pause)}: $okState", R.string.player_ok_pause_desc),
         )
         val actions = listOf<() -> Unit>(
@@ -1175,8 +1185,16 @@ class InternalPlayerActivity : AppCompatActivity() {
             },
             {
                 playerTextureView = !playerTextureView
-                applyPlayerSurfacePreference()
-                showSxosxTweaksPanel()
+                val previousMode = activeTextureView
+                if (!playerAutoTextureView) applyConfiguredSurfaceMode("manual TextureView setting")
+                if (player == null || playerAutoTextureView || previousMode == activeTextureView) showSxosxTweaksPanel()
+            },
+            {
+                playerAutoTextureView = !playerAutoTextureView
+                if (playerAutoTextureView) rememberDisplayResolution()
+                val previousMode = activeTextureView
+                applyConfiguredSurfaceMode("automatic TextureView setting")
+                if (player == null || previousMode == activeTextureView) showSxosxTweaksPanel()
             },
             {
                 playerOkPauses = !playerOkPauses
@@ -1830,6 +1848,7 @@ class InternalPlayerActivity : AppCompatActivity() {
     private fun refreshChapters(tracks: Tracks) {
         if (!playerChaptersEnabled) {
             playerChapters = emptyList()
+            chapterMarkersView.setMarkers(emptyList(), 0L, focusColor)
             updateChapterVisibility()
             return
         }
@@ -1869,9 +1888,11 @@ class InternalPlayerActivity : AppCompatActivity() {
 
     private fun updateChapterVisibility() {
         val visible = playerChaptersEnabled && playerChapters.isNotEmpty()
-        chapterMarkersView.visibility = if (visible) View.VISIBLE else View.GONE
         btnChapters.visibility = if (visible) View.VISIBLE else View.GONE
-        if (!visible) chapterTitleView.visibility = View.GONE
+        if (!visible) {
+            chapterTitleView.visibility = View.GONE
+            chapterMarkersView.setMarkers(emptyList(), 0L, focusColor)
+        }
         if (!visible && btnChapters.hasFocus()) btnTracks.requestFocus()
     }
 
@@ -1895,22 +1916,94 @@ class InternalPlayerActivity : AppCompatActivity() {
         }
     }
 
-    private fun applyPlayerSurfacePreference() {
-        val target = if (playerTextureView) texturePlayerView else surfacePlayerView
-        val oldPlayerView = playerView
-        if (target === oldPlayerView) return
-        val activePlayer = player ?: return
+    private fun rememberDisplayResolution() {
+        val display = windowManager.defaultDisplay
+        val mode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            display.supportedModes.maxByOrNull { it.physicalWidth.toLong() * it.physicalHeight }
+        } else null
+        val metrics = resources.displayMetrics
+        val width = mode?.physicalWidth ?: max(metrics.widthPixels, metrics.heightPixels)
+        val height = mode?.physicalHeight ?: min(metrics.widthPixels, metrics.heightPixels)
+        if (width > 0 && height > 0) {
+            playerDisplayWidth = max(width, height)
+            playerDisplayHeight = min(width, height)
+            Log.i(TAG, "Remembered display maximum mode: ${playerDisplayWidth}x${playerDisplayHeight}")
+        }
+    }
 
-        // Let Media3 attach the new surface before detaching the old one. This avoids an
-        // unnecessary no-surface interval that can interrupt platform video decoders.
-        target.visibility = View.VISIBLE
-        PlayerView.switchTargetView(activePlayer, oldPlayerView, target)
-        playerView = target
-        oldPlayerView.visibility = View.GONE
+    private fun desiredTextureMode(width: Int = player?.videoSize?.width ?: 0,
+                                   height: Int = player?.videoSize?.height ?: 0): Boolean {
+        if (!playerAutoTextureView) return playerTextureView
+        val displayLongSide = max(playerDisplayWidth, playerDisplayHeight)
+        if (displayLongSide <= 0 || width <= 0 || height <= 0) return false
+        // The long side also recognises cinema formats such as 3840x1600 as 4K.
+        return max(width, height) < displayLongSide
+    }
 
-        (playerView.videoSurfaceView?.parent as? ViewGroup)?.let { assSubtitles?.addTo(it) }
-        applyVideoScale()
-        applySubtitleSize()
+    private fun selectPlayerSurface(useTexture: Boolean) {
+        activeTextureView = useTexture
+        playerView = if (useTexture) texturePlayerView else surfacePlayerView
+        surfacePlayerView.visibility = if (useTexture) View.GONE else View.VISIBLE
+        texturePlayerView.visibility = if (useTexture) View.VISIBLE else View.GONE
+    }
+
+    private fun applyConfiguredSurfaceMode(reason: String) {
+        val desired = desiredTextureMode()
+        if (desired == activeTextureView) return
+        selectPlayerSurface(desired)
+        if (player != null) {
+            if (sidePanelOpen) hideSidePanel()
+            restartPlayer(reason)
+        }
+    }
+
+    private fun applyAutomaticSurfaceMode(width: Int, height: Int) {
+        if (!playerAutoTextureView || width <= 0 || height <= 0 ||
+            surfaceRestartPending || isFinishing
+        ) return
+        val desired = desiredTextureMode(width, height)
+        if (desired == activeTextureView) return
+        Log.i(TAG, "Automatic output switch for ${width}x${height}: TextureView=$desired")
+        selectPlayerSurface(desired)
+        if (player != null) {
+            surfaceRestartPending = true
+            handler.post {
+                surfaceRestartPending = false
+                if (!isFinishing && player != null) {
+                    if (sidePanelOpen) hideSidePanel()
+                    restartPlayer("automatic output switch ${width}x${height}")
+                }
+            }
+        }
+    }
+
+    private fun selectedVideoFormat(tracks: Tracks): Format? {
+        val group = tracks.groups.firstOrNull { it.type == C.TRACK_TYPE_VIDEO } ?: return null
+        val selected = (0 until group.length).firstOrNull { group.isTrackSelected(it) }
+        return group.getTrackFormat(selected ?: 0)
+    }
+
+    private fun updateHdrBadge(format: Format?) {
+        val transfer = format?.colorInfo?.colorTransfer
+        val hdr = transfer == C.COLOR_TRANSFER_ST2084 || transfer == C.COLOR_TRANSFER_HLG
+        hdrBadgeView.visibility = if (hdr) View.VISIBLE else View.GONE
+    }
+
+    private fun seekChapter(forward: Boolean): Boolean {
+        val p = player ?: return false
+        if (!playerChaptersEnabled || playerChapters.isEmpty()) return false
+        val position = p.currentPosition.coerceAtLeast(0L)
+        val currentIndex = playerChapters.indexOfLast { it.startMs <= position }
+        val target = if (forward) {
+            playerChapters.firstOrNull { it.startMs > position + 500L }
+        } else {
+            val current = playerChapters.getOrNull(currentIndex)
+            if (current != null && position - current.startMs > 3_000L) current
+            else playerChapters.getOrNull(currentIndex - 1)
+        } ?: return true
+        p.seekTo(target.startMs)
+        showControls()
+        return true
     }
 
     private fun seekBy(deltaMs: Long) {
@@ -2199,6 +2292,14 @@ class InternalPlayerActivity : AppCompatActivity() {
                 KeyEvent.KEYCODE_MEDIA_PREVIOUS -> {
                     player?.takeIf { it.hasPreviousMediaItem() }?.seekToPreviousMediaItem()
                     return true
+                }
+
+                KeyEvent.KEYCODE_CHANNEL_UP -> {
+                    if (seekChapter(forward = true)) return true
+                }
+
+                KeyEvent.KEYCODE_CHANNEL_DOWN -> {
+                    if (seekChapter(forward = false)) return true
                 }
 
                 KeyEvent.KEYCODE_MEDIA_REWIND -> {
@@ -3979,8 +4080,12 @@ class InternalPlayerActivity : AppCompatActivity() {
 
     private val playerListener = object : Player.Listener {
 
-        // Новый ролик или серия, смена качества в потоке — рамка видео под новый кадр
-        override fun onVideoSizeChanged(videoSize: VideoSize) = applyVideoScale()
+        // New dimensions may require a different surface type on this display.
+        override fun onVideoSizeChanged(videoSize: VideoSize) {
+            applyVideoScale()
+            (player as? ExoPlayer)?.videoFormat?.let { updateHdrBadge(it) }
+            applyAutomaticSurfaceMode(videoSize.width, videoSize.height)
+        }
 
         override fun onPlaybackStateChanged(playbackState: Int) {
             progressBar.visibility =
@@ -4044,6 +4149,10 @@ class InternalPlayerActivity : AppCompatActivity() {
         }
 
         override fun onTracksChanged(tracks: Tracks) {
+            selectedVideoFormat(tracks)?.let { format ->
+                updateHdrBadge(format)
+                if (format.width > 0 && format.height > 0) applyAutomaticSurfaceMode(format.width, format.height)
+            } ?: updateHdrBadge((player as? ExoPlayer)?.videoFormat)
             refreshChapters(tracks)
             updateEpisodeButtons()
             logTracks(tracks)
