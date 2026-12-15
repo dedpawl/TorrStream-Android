@@ -75,7 +75,7 @@ class ChapterSeekBar @JvmOverloads constructor(
             val thumbOffset = (drawable.intrinsicWidth.takeIf { it > 0 }
                 ?: drawable.bounds.width()) / 2
             canvas.save()
-            canvas.translate(paddingLeft - thumbOffset, paddingTop)
+            canvas.translate((paddingLeft - thumbOffset).toFloat(), paddingTop.toFloat())
             drawable.draw(canvas)
             canvas.restore()
         }
