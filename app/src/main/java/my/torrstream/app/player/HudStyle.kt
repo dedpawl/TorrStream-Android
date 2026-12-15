@@ -32,11 +32,6 @@ object HudStyle {
     const val SEEK_TRACK_COLOR = 0xFF3A3A4A.toInt()
     /** Ползунок перемотки, ::-webkit-slider-thumb. */
     const val SEEK_THUMB_COLOR = 0xFFE7E4E4.toInt()
-    /**
-     * Неактивные метки глав: светлая отметка самой полосы, не акцентный цвет темы.
-     * На тёмной дорожке чистый [SEEK_TRACK_COLOR] не читается.
-     */
-    const val SEEK_MARKER_COLOR = 0xFFB7B7C2.toInt()
 
     /** «#ff8c00» (или «#f80») из веба; всё, что не разобрать, — цвет по умолчанию. */
     fun parseColor(raw: String?): Int {

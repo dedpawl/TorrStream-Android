@@ -181,6 +181,24 @@
         android:paddingEnd="@dimen/hud_side_pad"
         android:paddingBottom="@dimen/hud_bottom_pad">
 
+        <!-- Название текущей главы — над строкой буфера. -->
+        <TextView
+            android:id="@+id/chapterTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/hud_focus_ring"
+            android:layout_marginEnd="@dimen/hud_focus_ring"
+            android:layout_marginBottom="4dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:shadowColor="#B3000000"
+            android:shadowDy="1"
+            android:shadowRadius="6"
+            android:textColor="#E0FFFFFF"
+            android:textSize="@dimen/hud_buffer_text"
+            android:visibility="gone"
+            tools:text="Chapter: Opening scene" />
+
         <!-- Строка буфера, как в веб-плеере: «БУФЕР 25 сек | ДО КОНЦА 46 мин | КОНЕЦ В 14:04»,
              у левого края над временем. Запас буфера окрашен по уровню (см. updateStatusLine). -->
         <TextView
@@ -199,24 +217,6 @@
             android:textSize="@dimen/hud_buffer_text"
             tools:ignore="HardcodedText"
             tools:text="БУФЕР 25 сек  |  ДО КОНЦА 46 мин 49 сек  |  КОНЕЦ В 14:04" />
-
-        <!-- Название текущей главы — сразу над полосой, не под кнопками. -->
-        <TextView
-            android:id="@+id/chapterTitle"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/hud_focus_ring"
-            android:layout_marginEnd="@dimen/hud_focus_ring"
-            android:layout_marginBottom="4dp"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:shadowColor="#B3000000"
-            android:shadowDy="1"
-            android:shadowRadius="6"
-            android:textColor="#E0FFFFFF"
-            android:textSize="@dimen/hud_buffer_text"
-            android:visibility="gone"
-            tools:text="Chapter: Opening scene" />
 
         <!-- Время, полоса перемотки, длительность — одна строка, как #time-display веб-плеера.
              Полоса и её фокус (кольцо цвета фокуса) — из кода, HudStyle. -->
