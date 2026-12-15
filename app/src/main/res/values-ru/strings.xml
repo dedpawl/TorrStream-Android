@@ -287,4 +287,6 @@
     <string name="player_report_sent">Отчёт отправлен — спасибо</string>
     <string name="player_report_sent_no_audio">Отчёт отправлен. Попробуйте Настройки → Декодер звука → FFmpeg</string>
     <string name="player_report_queued">Нет связи с сервером — отчёт уйдёт позже</string>
+    <string name="player_auto_texture_view">Автовыбор SurfaceView / TextureView</string>
+    <string name="player_auto_texture_view_desc">Определять максимальное разрешение телевизора. Для видео разрешением телевизора и выше (включая киноформаты) использовать SurfaceView, для видео ниже — TextureView. При смене вывода плеер перезапускается с того же места.</string>
 </resources>
