@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   build:
-    name: Build lite debug APKs
+    name: Build debug APKs
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
@@ -40,12 +40,14 @@ jobs:
       - name: Build debug APKs
         run: |
           chmod +x ./gradlew
-          ./gradlew --no-daemon assembleLiteDebug
+          ./gradlew --no-daemon assembleLiteDebug assembleLite2Debug
 
       - name: Upload APKs
         uses: actions/upload-artifact@v4
         with:
-          name: TorrStream-player-tweaks-debug-${{ github.sha }}
-          path: app/build/outputs/apk/lite/debug/*.apk
+          name: TorrStream-debug-and-2.0-${{ github.sha }}
+          path: |
+            app/build/outputs/apk/lite/debug/*.apk
+            app/build/outputs/apk/lite2/debug/*.apk
           if-no-files-found: error
           retention-days: 14
