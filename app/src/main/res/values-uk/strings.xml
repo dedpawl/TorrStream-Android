@@ -291,4 +291,8 @@
     <string name="player_report_queued">Немає зв\'язку з сервером — звіт піде пізніше</string>
     <string name="player_auto_texture_view">Автовибір SurfaceView / TextureView</string>
     <string name="player_auto_texture_view_desc">Визначати максимальну роздільну здатність телевізора. Для відео з роздільною здатністю телевізора та вище (включно з кіноформатами) використовувати SurfaceView, для нижчої — TextureView. Під час зміни виводу плеєр перезапускається з того самого місця.</string>
+    <!-- Seasonal themes toggle in the Lampa appearance panel. -->
+    <string name="seasonal_themes_title">Сезонні теми</string>
+    <string name="seasonal_themes_description">Прикраси та добірки до Гелловіну, зими й Нового року автоматично вмикаються у відповідні дати.</string>
+    <string name="seasonal_themes_enable">Увімкнути сезонні теми</string>
 </resources>

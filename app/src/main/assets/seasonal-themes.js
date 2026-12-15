@@ -112,30 +112,41 @@
 
     function ensureToggle() {
         if (document.getElementById('ui-seasonal-themes-group')) return;
-        var anchor = null;
-        var heads = document.querySelectorAll('#ui-customizer-panel h3');
-        for (var i = 0; i < heads.length; i++) {
-            if ((heads[i].textContent || '').replace(/^\s+|\s+$/g, '') === 'Отображение элементов') {
-                anchor = heads[i].parentNode;
-                break;
-            }
-        }
         var content = document.querySelector('#ui-customizer-panel .ui-customizer-content');
-        if (!anchor && !content) return;
+        if (!content) return;
+
+        var labels = window.__sxSeasonalThemeStrings || {};
         var group = document.createElement('div');
         group.className = 'ui-customizer-group';
         group.id = 'ui-seasonal-themes-group';
-        group.innerHTML =
-            '<h3>Сезонные темы</h3>' +
-            '<div class="ui-customizer-hint">Хэллоуин, зима и Новый год: украшения и сезонные подборки. В свои даты включаются сами.</div>' +
-            '<label class="ui-checkbox"><input type="checkbox" id="ui-seasonal-themes"' +
-            (enabled() ? ' checked' : '') + '><span>Сезонные темы</span></label>';
-        if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(group, anchor.nextSibling);
-        else content.appendChild(group);
-        var input = document.getElementById('ui-seasonal-themes');
-        if (input) {
-            input.addEventListener('change', function () { setEnabled(this.checked, true); });
-        }
+
+        var heading = document.createElement('h3');
+        heading.textContent = labels.title || 'Seasonal themes';
+
+        var hint = document.createElement('div');
+        hint.className = 'ui-customizer-hint';
+        hint.textContent = labels.description ||
+            'Seasonal decorations and collections for Halloween, winter and New Year turn on automatically on their dates.';
+
+        var label = document.createElement('label');
+        label.className = 'ui-checkbox';
+
+        var input = document.createElement('input');
+        input.type = 'checkbox';
+        input.id = 'ui-seasonal-themes';
+        input.checked = enabled();
+
+        var caption = document.createElement('span');
+        caption.textContent = labels.enable || 'Enable seasonal themes';
+
+        label.appendChild(input);
+        label.appendChild(caption);
+        group.appendChild(heading);
+        group.appendChild(hint);
+        group.appendChild(label);
+        content.appendChild(group);
+
+        input.addEventListener('change', function () { setEnabled(this.checked, true); });
         var reset = document.getElementById('ui-reset-defaults');
         if (reset && reset.getAttribute('data-sx-season') !== '1') {
             reset.setAttribute('data-sx-season', '1');

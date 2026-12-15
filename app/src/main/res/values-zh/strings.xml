@@ -288,4 +288,8 @@
     <string name="player_report_queued">无法连接服务器 — 报告稍后发送</string>
     <string name="player_auto_texture_view">自动选择 TextureView</string>
     <string name="player_auto_texture_view_desc">检测电视的最高分辨率。视频达到电视分辨率或更高时（包括宽银幕比例）使用 SurfaceView，较低分辨率使用 TextureView。切换输出时会从当前位置重启播放器。</string>
+    <!-- Seasonal themes toggle in the Lampa appearance panel. -->
+    <string name="seasonal_themes_title">季节主题</string>
+    <string name="seasonal_themes_description">万圣节、冬季和新年装饰及专题内容会在相应日期自动启用。</string>
+    <string name="seasonal_themes_enable">启用季节主题</string>
 </resources>

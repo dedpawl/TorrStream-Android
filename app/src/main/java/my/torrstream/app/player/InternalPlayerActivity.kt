@@ -2004,12 +2004,17 @@ class InternalPlayerActivity : AppCompatActivity() {
     private fun updateHdrBadge(format: Format?) {
         videoTrackFormat = format
         val video = format?.sampleMimeType?.startsWith("video/") == true || (format?.width ?: 0) > 0
-        if (!video) {
+        val badge = when (format?.colorInfo?.colorTransfer) {
+            C.COLOR_TRANSFER_ST2084, C.COLOR_TRANSFER_HLG -> R.string.player_hud_hdr
+            C.COLOR_TRANSFER_SDR, C.COLOR_TRANSFER_SRGB, C.COLOR_TRANSFER_GAMMA_2_2 ->
+                R.string.player_hud_sdr
+            else -> null // Missing or unrecognised colour metadata is not proof of SDR.
+        }
+        if (!video || badge == null) {
             hdrBadgeView.visibility = View.GONE
         } else {
-            val transfer = format?.colorInfo?.colorTransfer
-            val hdr = transfer == C.COLOR_TRANSFER_ST2084 || transfer == C.COLOR_TRANSFER_HLG
-            hdrBadgeView.setText(if (hdr) R.string.player_hud_hdr else R.string.player_hud_sdr)
+            val hdr = badge == R.string.player_hud_hdr
+            hdrBadgeView.setText(badge)
             hdrBadgeView.setBackgroundResource(
                 if (hdr) R.drawable.player_hdr_badge_bg else R.drawable.player_sdr_badge_bg,
             )

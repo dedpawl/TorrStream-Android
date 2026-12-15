@@ -300,4 +300,8 @@
     <string name="player_report_queued">No connection to the server — the report will be sent later</string>
     <string name="player_auto_texture_view">Automatic TextureView</string>
     <string name="player_auto_texture_view_desc">Detect the TV\'s maximum resolution. Use SurfaceView for videos at the TV\'s resolution (including cinema aspect ratios), and TextureView for lower-resolution videos. The player restarts at the same position when the output changes.</string>
+    <!-- Seasonal themes toggle in the Lampa appearance panel. -->
+    <string name="seasonal_themes_title">Seasonal themes</string>
+    <string name="seasonal_themes_description">Seasonal decorations and collections for Halloween, winter and New Year turn on automatically on their dates.</string>
+    <string name="seasonal_themes_enable">Enable seasonal themes</string>
 </resources>
